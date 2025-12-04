@@ -53,16 +53,24 @@ type SubfieldsDistributed<TModel> = {
   [Symbol.iterator](): Iterator<[string, MaybeFieldTreeDistributed<TModel[keyof TModel], string>]>;
 };
 
-type SubfieldsHybrid<TModel> = {
-  readonly [K in keyof TModel as TModel[K] extends Function ? never : K]: MaybeFieldTreeHybrid<
-    TModel[K],
-    string
-  >;
-} & {
-  [Symbol.iterator](): Iterator<[string, MaybeFieldTreeHybrid<TModel[keyof TModel], string>]>;
-};
+type SubfieldsHybrid<TModel> = IsConcreteAbstractControl<TModel> extends true
+  ? {}
+  : {
+      readonly [K in keyof TModel as TModel[K] extends Function ? never : K]: MaybeFieldTreeHybrid<
+        TModel[K],
+        string
+      >;
+    } & {
+      [Symbol.iterator](): Iterator<[string, MaybeFieldTreeHybrid<TModel[keyof TModel], string>]>;
+    };
 
 type RecursiveType = (number | RecursiveType)[];
+
+type IsConcreteAbstractControl<T> = [AbstractControl<any>] extends [T]
+  ? [T] extends [AbstractControl<any>]
+    ? true
+    : false
+  : false;
 
 export type FieldTree<TModel, TKey extends string | number = string | number> =
   (() => [TModel] extends [AbstractControl]
@@ -107,3 +115,7 @@ declare const rt3: FieldTreeHybrid<RecursiveType>;
 declare const y3: FieldTreeHybrid<{ needLastName: boolean }>;
 
 y3.needLastName().value.set(true);
+
+declare const controlHybrid: FieldTreeHybrid<AbstractControl<number>>;
+
+controlHybrid().value.set({ value: 0 });
